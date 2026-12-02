@@ -124,20 +124,23 @@ document.addEventListener("DOMContentLoaded", () => {
       "mode-select-label": "MODE SPIN WHEEL",
       "opt-spin": "spin wheel",
       "opt-group": "give group",
-      "opt-dice": "number dice",
+      "opt-dice": "text dice",
       "spinning-text": "SPINNING...",
       "placeholder-wheel-label": "judul spin wheel",
       "placeholder-wheel-items": "test 1\ntest 2",
       "btn-spin-action": "SPIN WHEEL",
       "btn-dice-start": "START ROLL",
       "dice-setting-title": "PENGATURAN DICE",
+      "dice-use-numbers-label": "Gunakan Angka",
+      "dice-use-numbers-desc": "Jika aktif, dadu memakai angka 1 sampai max. Jika tidak aktif, dadu memakai alfabet lengkap A-Z (26 huruf).",
       "dice-max-label": "ANGKA MAKSIMUM",
-      "dice-max-desc": "1 sampai max, contoh 20 = 1-20",
-      "dice-blacklist-label": "Blacklist yang sudah terpilih",
-      "dice-blacklist-desc": "Jika aktif, angka yang sudah keluar tidak akan keluar lagi",
-      "dice-blacklist-output-label": "Angka Blacklist:",
+      "dice-max-desc": "1 sampai max, contoh 20 = 1-20. Hanya untuk mode angka.",
+      "dice-blacklist-label": "Blacklist nilai yang sudah keluar",
+      "dice-blacklist-desc": "Jika aktif, nilai yang sudah keluar tidak akan keluar lagi",
+      "dice-blacklist-output-label": "Nilai yang di Blacklist:",
       "dice-blacklist-empty": "Tidak ada",
-      "dice-blacklist-output-label-full": "Angka yang di Blacklist",
+      "dice-blacklist-output-label-full": "Nilai yang di Blacklist",
+      "dice-all-blacklisted": "Semua nilai sudah di blacklist! Hapus blacklist.",
       "group-input-title": "GIVE GROUP INPUT",
       "trigger-label": "NAMA JUDUL",
       "placeholder-trigger": "Masukkan nama judul...",
@@ -184,20 +187,23 @@ document.addEventListener("DOMContentLoaded", () => {
       "mode-select-label": "SPIN WHEEL MODE",
       "opt-spin": "spin wheel",
       "opt-group": "give group",
-      "opt-dice": "number dice",
+      "opt-dice": "text dice",
       "spinning-text": "SPINNING...",
       "placeholder-wheel-label": "spin wheel title",
       "placeholder-wheel-items": "test 1\ntest 2",
       "btn-spin-action": "SPIN WHEEL",
       "btn-dice-start": "START ROLL",
       "dice-setting-title": "DICE SETTINGS",
+      "dice-use-numbers-label": "Use Numbers",
+      "dice-use-numbers-desc": "If active, dice uses numbers 1 to max. If inactive, dice uses full alphabet A-Z (26 letters).",
       "dice-max-label": "MAX NUMBER",
-      "dice-max-desc": "1 to max, e.g. 20 = 1-20",
-      "dice-blacklist-label": "Blacklist selected numbers",
-      "dice-blacklist-desc": "If active, rolled numbers won't appear again",
-      "dice-blacklist-output-label": "Blacklisted Numbers:",
+      "dice-max-desc": "1 to max, e.g. 20 = 1-20. Only for number mode.",
+      "dice-blacklist-label": "Blacklist rolled values",
+      "dice-blacklist-desc": "If active, rolled values won't appear again",
+      "dice-blacklist-output-label": "Blacklisted Values:",
       "dice-blacklist-empty": "None",
-      "dice-blacklist-output-label-full": "Blacklisted Numbers",
+      "dice-blacklist-output-label-full": "Blacklisted Values",
+      "dice-all-blacklisted": "All values blacklisted! Clear blacklist.",
       "group-input-title": "GIVE GROUP INPUT",
       "trigger-label": "TITLE NAME",
       "placeholder-trigger": "Enter title name...",
@@ -403,9 +409,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const modeSelect = document.getElementById("mode-select");
   const modeCardSpin = document.getElementById("mode-card-spin");
   const modeCardGroupContainer = document.getElementById("mode-card-group-container");
-  const modeCardDice = document.getElementById("mode-card-number-dice");
+  const modeCardDice = document.getElementById("mode-card-text-dice");
 
-  // Number Dice Elements
+  // Text Dice Elements
   const diceBox = document.getElementById("dice-box");
   const diceNumberDisplay = document.getElementById("dice-number-display");
   const btnDiceRoll = document.getElementById("btn-dice-roll");
@@ -413,14 +419,19 @@ document.addEventListener("DOMContentLoaded", () => {
   const diceSettingModal = document.getElementById("dice-setting-modal");
   const btnDiceSettingClose = document.getElementById("btn-dice-setting-close");
   const inputDiceMax = document.getElementById("input-dice-max");
+  const diceMaxRow = document.getElementById("dice-max-row");
+  const checkboxDiceUseNumbers = document.getElementById("checkbox-dice-use-numbers");
   const checkboxDiceBlacklist = document.getElementById("checkbox-dice-blacklist");
   const btnResetDice = document.getElementById("btn-reset-dice");
   const diceBlacklistOutput = document.getElementById("dice-blacklist-output");
   const diceBlacklistList = document.getElementById("dice-blacklist-list");
 
-  // Dice State - MAX 20 + BLACKLIST
+  // Text Dice State - Numbers (MAX 20) or Alphabet (Full A-Z, 26 letters) + Blacklist
+  // diceUseNumbers = false means alphabet mode (full A-Z, cannot be reduced)
+  // diceUseNumbers = true means number mode (1 to diceMax)
   let diceMax = 6;
-  let diceCurrent = 1;
+  let diceUseNumbers = false;
+  let diceCurrent = "A";
   let diceIdleInterval = null;
   let diceFastInterval = null;
   let diceIsRolling = false;
@@ -558,7 +569,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if (modeSelect && modeCardSpin && modeCardGroupContainer) {
     modeSelect.addEventListener("change", (e) => {
       const target = e.target;
-      const modeCardDice = document.getElementById("mode-card-number-dice");
+      const modeCardDice = document.getElementById("mode-card-text-dice");
       if (target.value === "spin-wheel") {
         modeCardSpin.style.display = "block";
         modeCardGroupContainer.style.display = "none";
@@ -573,7 +584,7 @@ document.addEventListener("DOMContentLoaded", () => {
         stopDiceIdle();
         const saveBtn = document.getElementById("btn-result-save");
         if (saveBtn) saveBtn.style.display = "block";
-      } else if (target.value === "number-dice") {
+      } else if (target.value === "text-dice") {
         modeCardSpin.style.display = "none";
         modeCardGroupContainer.style.display = "none";
         if (modeCardDice) modeCardDice.style.display = "block";
@@ -1745,57 +1756,76 @@ document.addEventListener("DOMContentLoaded", () => {
   // === END EDITABLE MUSIC TOGGLE ===
 
   // ========================================================================
-  // === NUMBER DICE SYSTEM ===
+  // === TEXT DICE SYSTEM ===
   // ========================================================================
-  // Idle: 1 -> max -> 1 loop with speed 0.5 second per number
-  // Roll: 1 -> max loop with speed 0.05 second per number (very fast), instant stop
+  // Pool: alphabet mode = full A-Z (26 letters, cannot be reduced)
+  //       number mode = 1 to diceMax (MAX 20)
+  // Idle: cycle through pool with 0.5 second per value
+  // Roll: cycle through pool with 0.05 second per value (very fast), then stop on a random available value
+  // Blacklist: works for both alphabet and numbers - rolled values are excluded until blacklist is cleared
   // ========================================================================
 
-  function updateDiceDisplay(num) {
+  // Update the dice box display with the current value (letter or number)
+  function updateDiceDisplay(value) {
     if (diceNumberDisplay) {
-      diceNumberDisplay.textContent = num;
+      diceNumberDisplay.textContent = value;
     }
   }
 
-  function getAvailableNumbers() {
-    const available = [];
-    for (let i = 1; i <= diceMax; i++) {
-      if (!diceBlacklistEnabled || !diceBlacklist.has(i)) {
-        available.push(i);
+  // Get the full dice pool for the current mode
+  function getDicePool() {
+    // Alphabet mode always returns the full 26 letters, it cannot be reduced
+    if (!diceUseNumbers) {
+      return Array.from({ length: 26 }, (_, i) => String.fromCharCode(65 + i));
+    }
+    // Number mode returns 1 to diceMax
+    return Array.from({ length: diceMax }, (_, i) => i + 1);
+  }
+
+  // Get available values (pool minus blacklisted values when blacklist is enabled)
+  function getAvailableDice() {
+    const pool = getDicePool();
+    return pool.filter((value) => !diceBlacklistEnabled || !diceBlacklist.has(value));
+  }
+
+  // Get the next value in the pool, skipping blacklisted values
+  function getNextDiceValue(current) {
+    const pool = getDicePool();
+    let index = pool.indexOf(current);
+    // If current is not in the pool (e.g. after mode switch), start from the beginning
+    if (index === -1) index = -1;
+    for (let attempts = 0; attempts < pool.length; attempts++) {
+      index = (index + 1) % pool.length;
+      const next = pool[index];
+      if (!diceBlacklistEnabled || !diceBlacklist.has(next)) {
+        return next;
       }
     }
-    return available;
+    // All values are blacklisted
+    return null;
   }
 
-  function getNextDiceNumber(current) {
-    let next = current + 1;
-    if (next > diceMax) next = 1;
-    if (diceBlacklistEnabled) {
-      let attempts = 0;
-      while (diceBlacklist.has(next) && attempts < diceMax) {
-        next++;
-        if (next > diceMax) next = 1;
-        attempts++;
-      }
-      if (diceBlacklist.has(next)) return null;
-    }
-    return next;
+  // Show or hide the Max Number row - only number mode uses Max Number
+  function updateDiceMaxRowVisibility() {
+    if (!diceMaxRow) return;
+    diceMaxRow.style.display = diceUseNumbers ? "block" : "none";
   }
 
+  // Idle animation: keep cycling through available values until the user rolls
   function startDiceIdle() {
     stopDiceIdle();
     if (!diceNumberDisplay) return;
     if (diceIsRolling) return;
-    const available = getAvailableNumbers();
+    const available = getAvailableDice();
     if (available.length === 0) {
-      diceCurrent = 1;
+      diceCurrent = diceUseNumbers ? 1 : "A";
       updateDiceDisplay("-");
       return;
     }
     diceCurrent = available[0];
     updateDiceDisplay(diceCurrent);
     diceIdleInterval = setInterval(() => {
-      const next = getNextDiceNumber(diceCurrent);
+      const next = getNextDiceValue(diceCurrent);
       if (next === null) {
         clearInterval(diceIdleInterval);
         diceIdleInterval = null;
@@ -1841,20 +1871,23 @@ document.addEventListener("DOMContentLoaded", () => {
       diceBlacklistList.textContent = dict['dice-blacklist-empty'] || "None";
       diceBlacklistList.className = "dice-blacklist-list empty";
     } else {
-      const sorted = Array.from(diceBlacklist).sort((a,b)=>a-b);
+      // Sort numerically in number mode, alphabetically in alphabet mode
+      const sorted = Array.from(diceBlacklist).sort((a, b) => diceUseNumbers ? a - b : String(a).localeCompare(String(b)));
       diceBlacklistList.textContent = sorted.join(", ");
       diceBlacklistList.className = "dice-blacklist-list has-data";
     }
   }
 
+  // Fast roll: cycle quickly through the pool, then stop on a random available value
   function startDiceFastRoll() {
     if (diceIsRolling) return;
     if (!diceNumberDisplay || !diceBox || !btnDiceRoll) return;
-    
-    const available = getAvailableNumbers();
+
+    const available = getAvailableDice();
     if (available.length === 0) {
       if (resultTextDisplay && resultModal) {
-        resultTextDisplay.textContent = "All numbers blacklisted! Clear blacklist.";
+        const dict = translations[currentLang] || translations['en'];
+        resultTextDisplay.textContent = dict['dice-all-blacklisted'] || "All values blacklisted! Clear blacklist.";
         resultModal.classList.add("show");
       }
       return;
@@ -1869,20 +1902,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
     let fastCurrent = diceCurrent;
 
+    // Fast cycle: move to the next available value every 50ms
     diceFastInterval = setInterval(() => {
-      let next = fastCurrent + 1;
-      if (next > diceMax) next = 1;
-      if (diceBlacklistEnabled) {
-        let attempts = 0;
-        while (diceBlacklist.has(next) && attempts < diceMax) {
-          next++;
-          if (next > diceMax) next = 1;
-          attempts++;
-        }
+      const next = getNextDiceValue(fastCurrent);
+      if (next !== null) {
+        fastCurrent = next;
+        updateDiceDisplay(fastCurrent);
+        diceCurrent = fastCurrent;
       }
-      fastCurrent = next;
-      updateDiceDisplay(fastCurrent);
-      diceCurrent = fastCurrent;
     }, 50);
 
     const rollDuration = 2000 + Math.random() * 1000;
@@ -1891,19 +1918,21 @@ document.addEventListener("DOMContentLoaded", () => {
       clearInterval(diceFastInterval);
       diceFastInterval = null;
       
-      const availableFinal = getAvailableNumbers();
-      let finalNumber;
+      // Pick a random value from the available pool (alphabet or numbers)
+      const availableFinal = getAvailableDice();
+      let finalValue;
       if (availableFinal.length === 0) {
-        finalNumber = diceCurrent;
+        finalValue = diceCurrent;
       } else {
-        finalNumber = availableFinal[Math.floor(Math.random() * availableFinal.length)];
+        finalValue = availableFinal[Math.floor(Math.random() * availableFinal.length)];
       }
-      
-      diceCurrent = finalNumber;
-      updateDiceDisplay(finalNumber);
-      
+
+      diceCurrent = finalValue;
+      updateDiceDisplay(finalValue);
+
+      // Blacklist the rolled value so it won't appear again while blacklist is enabled
       if (diceBlacklistEnabled) {
-        diceBlacklist.add(finalNumber);
+        diceBlacklist.add(finalValue);
         updateDiceRefreshButton();
       }
       
@@ -1920,15 +1949,15 @@ document.addEventListener("DOMContentLoaded", () => {
       btnDiceRoll.textContent = dict['btn-dice-start'] || "START ROLL";
 
       if (resultTextDisplay && resultModal) {
-        resultTextDisplay.textContent = finalNumber.toString();
+        resultTextDisplay.textContent = finalValue.toString();
         resultModal.classList.add("show");
-        // Hide save button for dice mode
+        // Hide the save button for Text Dice mode (result is not saved to the wheel)
         const saveBtn = document.getElementById("btn-result-save");
         if (saveBtn) saveBtn.style.display = "none";
       }
 
       setTimeout(() => {
-        if (getAvailableNumbers().length > 0) {
+        if (getAvailableDice().length > 0) {
           startDiceIdle();
         }
       }, 2500);
@@ -1944,19 +1973,22 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     }
 
+    // Reset button: clear the blacklist and restart idle from the first available value
     if (btnResetDice) {
       btnResetDice.addEventListener("click", () => {
         diceBlacklist.clear();
         updateDiceRefreshButton();
         if (modeCardDice && modeCardDice.style.display !== "none") {
           stopDiceIdle();
-          diceCurrent = 1;
+          const available = getAvailableDice();
+          diceCurrent = available.length > 0 ? available[0] : (diceUseNumbers ? 1 : "A");
           updateDiceDisplay(diceCurrent);
           startDiceIdle();
         }
       });
     }
 
+    // Blacklist checkbox (in settings modal): enable / disable blacklist for both modes
     if (checkboxDiceBlacklist) {
       checkboxDiceBlacklist.addEventListener("change", (e) => {
         diceBlacklistEnabled = e.target.checked;
@@ -1968,39 +2000,73 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     }
 
+    // Use Numbers checkbox (in settings modal): switch between alphabet (full A-Z) and numbers (1 to Max)
+    if (checkboxDiceUseNumbers) {
+      checkboxDiceUseNumbers.addEventListener("change", (e) => {
+        diceUseNumbers = e.target.checked;
+        // Clear blacklist on mode switch because numbers and letters use different pools
+        diceBlacklist.clear();
+        diceCurrent = diceUseNumbers ? 1 : "A";
+        updateDiceDisplay(diceCurrent);
+        updateDiceMaxRowVisibility();
+        updateDiceRefreshButton();
+        if (modeCardDice && modeCardDice.style.display !== "none") {
+          stopDiceIdle();
+          startDiceIdle();
+        }
+      });
+    }
+
+    // Gear button: sync settings modal inputs with current Text Dice state, then open the modal
     if (btnDiceGear && diceSettingModal) {
       btnDiceGear.addEventListener("click", () => {
         if (inputDiceMax) inputDiceMax.value = diceMax;
+        if (checkboxDiceUseNumbers) checkboxDiceUseNumbers.checked = diceUseNumbers;
         if (checkboxDiceBlacklist) checkboxDiceBlacklist.checked = diceBlacklistEnabled;
+        updateDiceMaxRowVisibility();
         diceSettingModal.classList.add("show");
       });
     }
 
+    // Apply & Close: apply mode, Max Number (number mode only), and blacklist, then close the modal
     if (btnDiceSettingClose && diceSettingModal) {
       btnDiceSettingClose.addEventListener("click", () => {
-        if (inputDiceMax) {
+        // Apply mode first - if the mode changed, clear the blacklist (different pools)
+        if (checkboxDiceUseNumbers) {
+          const newUseNumbers = checkboxDiceUseNumbers.checked;
+          if (newUseNumbers !== diceUseNumbers) {
+            diceUseNumbers = newUseNumbers;
+            diceBlacklist.clear();
+            diceCurrent = diceUseNumbers ? 1 : "A";
+            updateDiceDisplay(diceCurrent);
+          }
+        }
+        // Apply Max Number - only used in number mode, alphabet mode always stays full A-Z
+        if (diceUseNumbers && inputDiceMax) {
           const val = parseInt(inputDiceMax.value);
           if (!isNaN(val) && val >= 2 && val <= 20) {
             diceMax = val;
             if (diceBlacklist.size > 0) {
+              // Drop blacklisted numbers above the new max
               const newBlacklist = new Set();
               diceBlacklist.forEach(num => {
-                if (num <= diceMax) newBlacklist.add(num);
+                if (typeof num === "number" && num <= diceMax) newBlacklist.add(num);
               });
               diceBlacklist = newBlacklist;
             }
-            diceCurrent = 1;
+            const available = getAvailableDice();
+            diceCurrent = available.length > 0 ? available[0] : 1;
             updateDiceDisplay(diceCurrent);
-            stopDiceIdle();
-            if (modeCardDice && modeCardDice.style.display !== "none") {
-              startDiceIdle();
-            }
-            updateDiceRefreshButton();
           }
         }
         if (checkboxDiceBlacklist) {
           diceBlacklistEnabled = checkboxDiceBlacklist.checked;
-          updateDiceRefreshButton();
+        }
+        updateDiceMaxRowVisibility();
+        updateDiceRefreshButton();
+        stopDiceIdle();
+        if (modeCardDice && modeCardDice.style.display !== "none") {
+          startDiceIdle();
         }
         diceSettingModal.classList.remove("show");
       });
@@ -2014,12 +2080,13 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     }
 
-    // Start idle if dice mode is active on load
-    const diceCard = document.getElementById("mode-card-number-dice");
+    // Start idle if Text Dice mode is active on load, otherwise show the first value
+    const diceCard = document.getElementById("mode-card-text-dice");
+    updateDiceMaxRowVisibility();
     if (diceCard && diceCard.style.display !== "none" && diceCard.style.display !== "") {
       startDiceIdle();
     } else {
-      updateDiceDisplay(1);
+      updateDiceDisplay(diceUseNumbers ? 1 : "A");
     }
     updateDiceRefreshButton();
   }
