@@ -1238,7 +1238,7 @@ body {
   opacity: 1;
 }
 
-/* === NUMBER DICE MODE STYLES === */
+/* === TEXT DICE MODE STYLES === */
 .dice-section {
   display: flex;
   flex-direction: column;
@@ -1296,7 +1296,7 @@ body {
 }
 
 
-/* === DICE BLACKLIST OUTPUT - BELOW BOX ABOVE BUTTON === */
+/* === TEXT DICE BLACKLIST OUTPUT - BELOW BOX ABOVE BUTTON === */
 .dice-blacklist-output {
   width: 100%;
   max-width: 320px;
