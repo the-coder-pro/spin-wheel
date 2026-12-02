@@ -1,6 +1,27 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
+<head><style>
+@font-face {
+  font-family: "Optimistic";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("/fonts/OptimisticAI_VF_Optimized.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Optimistic Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/OptimisticMono_W_TextRegular.woff2") format("woff2");
+}
+:where(html) {
+  font-family: "Optimistic", system-ui, sans-serif;
+}
+:where(code, pre, kbd, samp) {
+  font-family: "Optimistic Mono", ui-monospace, monospace;
+}
+</style>
   <!-- 
     ========================================================================
     Document: index.html
@@ -94,7 +115,7 @@
             <select id="mode-select" class="mode-select" style="display: none;">
               <option value="spin-wheel" selected data-i18n="opt-spin">spin wheel</option>
               <option value="give-group" data-i18n="opt-group">give group</option>
-              <option value="number-dice" data-i18n="opt-dice">number dice</option>
+              <option value="text-dice" data-i18n="opt-dice">text dice</option>
             </select>
             <!-- Custom Dropdown UI - White Corner, No Smooth Stroke -->
             <div class="custom-dropdown" id="custom-mode-dropdown">
@@ -105,7 +126,7 @@
               <div class="custom-dropdown-options" id="custom-mode-options">
                 <div class="custom-dropdown-option active" data-value="spin-wheel" data-i18n="opt-spin">spin wheel</div>
                 <div class="custom-dropdown-option" data-value="give-group" data-i18n="opt-group">give group</div>
-                <div class="custom-dropdown-option" data-value="number-dice" data-i18n="opt-dice">number dice</div>
+                <div class="custom-dropdown-option" data-value="text-dice" data-i18n="opt-dice">text dice</div>
               </div>
             </div>
           </div>
@@ -160,21 +181,21 @@ test 2</textarea>
           </div>
         </div>
 
-        <!-- NUMBER DICE MODE CONTAINER - NEW MODE - MAX 20 + BLACKLIST -->
-        <div id="mode-card-number-dice" class="space-card mode-content-card position-relative" style="display: none;">
-          <!-- Dice Configuration Gear Icon Button -->
+        <!-- TEXT DICE MODE CONTAINER - ALPHABET (FULL A-Z) OR NUMBERS (MAX 20) + BLACKLIST -->
+        <div id="mode-card-text-dice" class="space-card mode-content-card position-relative" style="display: none;">
+          <!-- Text Dice Configuration Gear Icon Button - Opens Text Dice Settings -->
           <button class="card-gear-icon-only" id="btn-dice-gear" title="Dice Settings" type="button">
             <i data-lucide="settings"></i>
           </button>
 
           <div class="dice-section">
             <div class="dice-box" id="dice-box">
-              <span class="dice-number" id="dice-number-display">1</span>
+              <span class="dice-number" id="dice-number-display">A</span>
             </div>
-            <!-- Blacklist Output - Only visible when checkbox enabled -->
+            <!-- Blacklist Output - Only visible when blacklist checkbox is enabled -->
             <div class="dice-blacklist-output" id="dice-blacklist-output" style="display: none;">
-              <div class="dice-blacklist-label" data-i18n="dice-blacklist-output-label">Angka Blacklist:</div>
-              <div class="dice-blacklist-list" id="dice-blacklist-list" data-i18n="dice-blacklist-empty">Tidak ada</div>
+              <div class="dice-blacklist-label" data-i18n="dice-blacklist-output-label">Blacklisted Values:</div>
+              <div class="dice-blacklist-list" id="dice-blacklist-list" data-i18n="dice-blacklist-empty">None</div>
             </div>
             <div class="action-button-row" style="margin-top: 16px; width: 100%;">
               <button class="card-btn square-icon-btn" id="btn-reset-dice" title="Delete All Blacklist" type="button" style="display: none;">
@@ -345,26 +366,37 @@ test 3</textarea>
     </div>
   </div>
 
-  <!-- Number Dice Settings Modal Popup - MAX 20 + BLACKLIST CHECKBOX -->
+  <!-- Text Dice Settings Modal Popup - Use Numbers Checkbox + Max Number (Numbers Only) + Blacklist Checkbox -->
+  <!-- When Use Numbers is OFF, dice uses full alphabet A-Z (26 letters, cannot be reduced). When ON, dice uses numbers 1 to Max. -->
   <div class="result-modal" id="dice-setting-modal">
     <div class="result-card">
       <h2 class="card-title" data-i18n="dice-setting-title">DICE SETTINGS</h2>
+      <!-- Use Numbers Checkbox - Controls dice mode: numbers vs full alphabet -->
       <div class="setting-option-row" style="margin-bottom: 16px;">
+        <label class="checkbox-container">
+          <input type="checkbox" id="checkbox-dice-use-numbers">
+          <span class="checkbox-label-text" data-i18n="dice-use-numbers-label">Use Numbers</span>
+        </label>
+        <p class="card-desc" style="font-size: 11px; margin-top: 6px; margin-bottom: 0;" data-i18n="dice-use-numbers-desc">If active, dice uses numbers 1 to max. If inactive, dice uses full alphabet A-Z (26 letters).</p>
+      </div>
+      <!-- Max Number Input - Only visible and used in number mode -->
+      <div class="setting-option-row" id="dice-max-row" style="margin-bottom: 16px; display: none;">
         <label class="mode-label" for="input-dice-max" style="margin-bottom: 8px;" data-i18n="dice-max-label">MAX NUMBER</label>
         <input type="number" id="input-dice-max" class="wheel-card-title-input" value="6" min="2" max="20">
-        <p class="card-desc" style="font-size: 11px; margin-top: 6px; margin-bottom: 0;" data-i18n="dice-max-desc">1 to max, e.g. 20 = 1-20</p>
+        <p class="card-desc" style="font-size: 11px; margin-top: 6px; margin-bottom: 0;" data-i18n="dice-max-desc">1 to max, e.g. 20 = 1-20. Only for number mode.</p>
       </div>
+      <!-- Blacklist Checkbox - Works for both numbers and alphabet -->
       <div class="setting-option-row">
         <label class="checkbox-container">
           <input type="checkbox" id="checkbox-dice-blacklist">
-          <span class="checkbox-label-text" data-i18n="dice-blacklist-label">Blacklist yang sudah terpilih</span>
+          <span class="checkbox-label-text" data-i18n="dice-blacklist-label">Blacklist rolled values</span>
         </label>
-        <p class="card-desc" style="font-size: 11px; margin-top: 6px; margin-bottom: 0;" data-i18n="dice-blacklist-desc">Jika aktif, angka yang sudah keluar tidak akan keluar lagi</p>
+        <p class="card-desc" style="font-size: 11px; margin-top: 6px; margin-bottom: 0;" data-i18n="dice-blacklist-desc">If active, rolled values won't appear again</p>
       </div>
       <button class="card-btn" id="btn-dice-setting-close" type="button" style="margin-top: 20px; width: 100%;" data-i18n="btn-apply-close">APPLY & CLOSE</button>
     </div>
   </div>
 
   <script src="engine.js"></script>
-</body>
+<script>(function(){var loc=location.href.replace(/#.*$/,"");var ATTR_NAMES=["data-product-id","data-productid","data-product_id","product-id","productid","product_id","data-source-entity-id","source-entity-id","source_entity_id","data-product","data-metadata","data-meta"];var DATASET_KEYS=["productId","productid","product_id","sourceEntityId","sourceentityid","source_entity_id","product","metadata","meta"];function readProductId(value){if(typeof value!=="string"||value.length===0)return null;if(/^[0-9]{6,}$/.test(value))return value;var match=value.match(/(?:product(?:_|-)?id|source(?:_|-)?entity(?:_|-)?id)["'=:\s]+([0-9]{6,})/i);return match?match[1]:null}function extractProductId(start){for(var node=start;node&&node!==document.body;node=node.parentElement){for(var i=0;i<ATTR_NAMES.length;i++){var attrValue=node.getAttribute&&node.getAttribute(ATTR_NAMES[i]);var attrProductId=readProductId(attrValue);if(attrProductId)return attrProductId}var dataset=node.dataset||null;if(dataset){for(var j=0;j<DATASET_KEYS.length;j++){var dataValue=dataset[DATASET_KEYS[j]];var dataProductId=readProductId(dataValue);if(dataProductId)return dataProductId}}}return null}function isInlineMediaSlotElement(node){return !!(node&&node.getAttribute&&node.getAttribute("data-clippy-inline-media-slot")!==null)}function findInlineMediaSlot(start){for(var node=start;node&&node!==document.body;node=node.parentElement){if(isInlineMediaSlotElement(node))return node}return null}function readInlineMediaUrl(node){if(!node)return null;return node.getAttribute&&((node.getAttribute("data-clippy-inline-media-url")||node.getAttribute("data-url")||node.getAttribute("data_url")))||node.href||null}function stripHash(url){return String(url).replace(/#.*$/,"")}function urlsMatch(a,b){if(!a||!b)return false;try{return stripHash(new URL(a,loc).href)===stripHash(new URL(b,loc).href)}catch(_){return stripHash(a)===stripHash(b)}}function isFirstPartyReelUrl(value){try{var url=new URL(value,loc);if(url.protocol!=="https:")return false;var host=url.hostname.toLowerCase();var supported=host==="instagram.com"||host.endsWith(".instagram.com")||host==="facebook.com"||host.endsWith(".facebook.com");return supported&&/\/reels?\//i.test(url.pathname)}catch(_){return false}}function isInlineMediaUrlClick(node,href){var slot=findInlineMediaSlot(node);if(!slot)return false;var slotUrl=readInlineMediaUrl(slot);if(slotUrl)return urlsMatch(href,slotUrl);return isFirstPartyReelUrl(href)}function findDataHref(start){for(var node=start;node&&node!==document.body;node=node.parentElement){if(node.getAttribute){var href=node.getAttribute("data-href")||node.getAttribute("data-url");if(href)return{href:href,node:node}}}return null}var nativeOpen=window.open;window.open=function(url){if(parent!==window&&typeof url==="string"&&/^https?:\/\//.test(url)){parent.postMessage({type:"ecto:usercontent-link-click",href:url},"*");return null}return nativeOpen?nativeOpen.apply(window,arguments):null};document.addEventListener("click",function(e){var target=e.target instanceof Element?e.target:null;if(!target)return;if(parent===window)return;var a=target.closest?target.closest("a[href]"):null;if(a&&a.href&&/^https?:\/\//.test(a.href)&&a.href.replace(/#.*$/,"")!==loc){if(isInlineMediaUrlClick(a,a.href))return;var productId=extractProductId(target)||extractProductId(a);if(productId){e.preventDefault();parent.postMessage({type:"ecto-artifact-link-click",productId:productId},"*");return}e.preventDefault();parent.postMessage({type:"ecto:usercontent-link-click",href:a.href},"*");return}var dataHref=findDataHref(target);if(dataHref&&/^https?:\/\//.test(dataHref.href)&&dataHref.href.replace(/#.*$/,"")!==loc){if(isInlineMediaUrlClick(dataHref.node,dataHref.href))return;e.preventDefault();parent.postMessage({type:"ecto:usercontent-link-click",href:dataHref.href},"*")}},true)})();</script><script>(function(){var FOCUS_TYPE="ecto:artifact-focus-request";var CLOSE_TYPE="ecto:artifact-close-request";function focusArtifactDocument(){var body=document.body;if(!body)return;try{window.focus();}catch(e){}if(!body.hasAttribute("tabindex"))body.setAttribute("tabindex","-1");try{body.focus({preventScroll:true});}catch(e){try{body.focus();}catch(e2){}}}window.addEventListener("message",function(event){if(event.source!==window.parent)return;var data=event.data;if(!data||typeof data!=="object"||data.type!==FOCUS_TYPE)return;if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",focusArtifactDocument,{once:true});return;}focusArtifactDocument();});window.addEventListener("keydown",function(event){if(event.key!=="Escape")return;window.setTimeout(function(){if(event.defaultPrevented)return;window.parent.postMessage({type:CLOSE_TYPE},"*");},0);});})();</script></body>
 </html>
